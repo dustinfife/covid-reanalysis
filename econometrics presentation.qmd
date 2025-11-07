@@ -1,0 +1,218 @@
+---
+title: "Econometrics"
+format: html
+editor: visual
+---
+
+# I Stepped on a Hornet’s Nest: How I Pissed Off Econometricians
+
+## Hook — The Roast
+
+-   Open with the angry comment on screen:
+
+    > Please stop criticizing the hard work of scientists before you even understand them!
+
+-   Quick montage of other over-the-top lines.
+
+-   Cut to camera:
+
+    > And what egregious thing did I say??
+
+-   Smash cut to your mild clip:
+
+    > They used a fixed-effects regression… I’d probably use a mixed model instead.
+
+-   Beat: Apparently that’s how you start a holy war.
+
+------------------------------------------------------------------------
+
+## 1. The Fallout
+
+-   I made some econometricians very angry.
+-   Turns out suggesting a mixed model is deeply offensive to econometricians.
+-   Flash screenshots of comments.
+-   But to be fair, they weren’t *entirely* wrong. Here’s what’s really going on.
+    -   and normally I ignore such inflammatory rhetoric
+    -   but I wondered if there was something to learn here
+    -   and there is!
+
+------------------------------------------------------------------------
+
+## 2. Two Cultures of Modeling
+
+### Econometrics mindset
+
+-   Economists live in an observational world.
+-   They can’t randomly assign recessions or political parties.
+-   But they still care about causality
+-   Their enemy: endogeneity — hidden (unmeasured) traits that mess up causal inference.
+
+### Statistician / Quant Psychology / Biostats mindset
+
+-   We handle causation with experiments.
+-   We care more about *variance structure* — how people differ and change.
+-   Our enemy: unexplained noise.
+
+> They want to eliminate differences; we want to model them.
+
+------------------------------------------------------------------------
+
+## 3. What Fixed Effects Actually Do
+
+-   Whiteboard explanation:
+
+    -   Subtract each person’s mean → everyone’s mean = 0.
+    -   Now you only see *within-person* change.
+
+$$Y_{it} = \beta X_{it} + a_i + \epsilon_{it} $$
+
+-   where ($a_i$) captures all stable traits (gender, personality, ideology, etc.)
+-   Compute deviations for each person:
+
+$$ (Y_{it} - \bar{Y_i}) = \beta (X_{it} - \bar{X_i}) + (\epsilon_{it} - \bar{\epsilon_i})$$
+
+-   the ($a_i$) term disappears entirely.
+
+-   *anything that doesn’t change within a person over time is removed from the model*
+
+-   whether you measured it or not.
+
+-   This is why econometricians love fixed effects:
+
+    -   it automatically controls unmodeled stable confounders.
+
+    -   great for "causal isolation"
+
+-   Cons:
+
+    -   Loses between-person info.
+        -   can't compare baselines
+    -   You must assume there are no random slopes
+        -   i.e., you assume *everyone changes the same way.*
+        -   That's a pretty significant limitation!
+    -   Can’t estimate main effects of stable traits (gender, political affiliation).
+        -   Here's the big problem!
+        -   Their model was interested in differences in covid attitudes for democrats vs. republicans.
+            -   they can't estimate this! (because everyone, democrat and republican have scores centered around zero)
+            -   so they did t-tests for each wave (sigh)
+        -   Then in a separate model they estimated changes in trajectory (cuz you can model interactions)
+            -   in mixed models, you can evaluate both at the same time
+        -   Also a significant limitation
+    -   If someone is missing *any* data for *any* wave, there's not an elegant way of handling that
+        -   most of they time, they delete all observations of that person
+
+-   For economists, the tradeoff is worth is
+
+-   For me, it's not (especially with this dataset)
+
+Example:
+
+> If Bob starts high and stays high, and Alice starts low and rises, FE says: ‘same change, who cares about Bob vs Alice?’ Mixed models say: ‘Wait, that’s interesting!’
+
+------------------------------------------------------------------------
+
+## 4. Mixed Models
+
+-   Model sketch:
+
+    ``` r
+    lmer(vax_attitude ~ time + politics + time:politics + (time | person))
+    ```
+
+-   Keeps both within- and between-person variation.
+
+-   Can estimate random slopes, handle missing waves.
+
+-   Assumes ($\text{Cov}(u_i, X_{it}$) = 0) → potential bias if violated.
+
+    -   This is called the "endogeneity assumption"
+
+------------------------------------------------------------------------
+
+## 🧠 5. Endogeneity in Context
+
+-   If we have unmeasured traits (like religion, political trust)
+    -   and if they affect the outcome
+    -   random effects could confuse the two.
+-   Fixed effects nuke those traits entirely.
+-   Econometricians would rather throw away good data than risk bias.
+-   Psychologists would rather risk bias than throw away variance.
+-   Different priorities
+
+------------------------------------------------------------------------
+
+## 6. But that was a mild critique
+
+-   bigger problems with the paper:
+
+    -   Median splits
+    -   Auditioning predictors with 30 separate regressions
+    -   the model they wanted to fit couldn't actually be fit with fixed effects regressions
+
+-   Nobody yelled at me for those critiques — just for suggesting a mixed model.
+
+-   So maybe I didn’t anger econometricians. Maybe I angered tradition.
+
+------------------------------------------------------------------------
+
+## 7. Side-by-Side Demo
+
+-   Load their data (they published it).
+
+    ``` r
+    fe = plm(vax_attitude ~ time, data = df, model = "within", index = "id")
+    mm = lmer(vax_attitude ~ time * political_affiliation + (time | id), data = df)
+    ```
+
+-   Visual: overlay two trend lines.
+
+    -   FE = one flat line.
+    -   Mixed = individual squiggly trajectories.
+
+-   Same data, different story.
+
+## Where I was wrong (and right)
+
+-   wrong:
+
+    -   I wasn't considering the context (econometrics and causality)
+
+-   right:
+
+    -   all the limitations are still there (missing data not handled, can't estimate stable characteristics, can't compare baselines, assume everyone changes the same amount)
+
+    -   it's just a matter of priorities
+
+        -   Reasonable minds can disagree without assuming ignorance, recklessness, or bad faith
+
+-   take-home message:
+
+    -   I welcome critique
+
+    -   I'm often disappointed that I have too many "yes men" on my channel
+
+    -   I'm a bit terrified of saying soemthing wrong and having it perpetuate
+
+    -   but I was close to ignoring a very valid criticism because it was so inflammatory
+
+------------------------------------------------------------------------
+
+### 🎬 Title Ideas
+
+1.  **I Stepped on a Hornet’s Nest: Econometricians vs Statisticians**
+2.  **How I Accidentally Started a Fixed-Effects War**
+3.  **Mixed Models vs Fixed Effects: The Culture Clash Explained**
+
+------------------------------------------------------------------------
+
+### 📄 Description
+
+I compared fixed-effects and mixed models in a COVID vaccine attitudes paper — and apparently committed econometric heresy. Here’s what the outrage taught me about endogeneity, culture clashes in statistics, and how two disciplines can look at the same data and see completely different worlds.
+
+------------------------------------------------------------------------
+
+### 🔑 Keywords
+
+fixed effects, mixed models, econometrics, psychology, longitudinal data, endogeneity, random effects, causal inference, within-between model, R, statistics, vaccine attitudes
+
+# 
